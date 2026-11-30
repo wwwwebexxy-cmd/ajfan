@@ -27,12 +27,13 @@ type QuotationLineForm = {
   service_fee: string;
   quantity: string;
   end_date: string;
+  saved: boolean;
 };
 
 type QuotationForm = Omit<QuotationInput, "items"> & { items: QuotationLineForm[]; quotation_number?: string };
 
 function emptyLine(): QuotationLineForm {
-  return { service: "", description: "", government_fee: "0", service_fee: "0", quantity: "1", end_date: "" };
+  return { service: "", description: "", government_fee: "0", service_fee: "0", quantity: "1", end_date: "", saved: false };
 }
 
 function emptyQuotation(): QuotationForm {
@@ -67,14 +68,15 @@ function quotationToForm(quotation: Quotation): QuotationForm {
     quotation_number: quotation.quotation_number,
     quotation_date: quotation.quotation_date,
     customer: quotation.customer,
-    items: quotation.items.map((item) => ({
+    items: [emptyLine(), ...quotation.items.map((item) => ({
       service: item.service,
       description: item.description ?? "",
       government_fee: item.government_fee ?? "0",
       service_fee: item.service_fee ?? "0",
       quantity: String(item.quantity ?? 1),
       end_date: item.end_date ?? "",
-    })),
+      saved: true,
+    }))],
     discount_amount: quotation.discount_amount ?? "0",
     notes: quotation.notes ?? "",
   };
@@ -158,12 +160,29 @@ export function AdminQuotations({ credentials, onLogout, onAddCustomer, onAddSer
     } : { service: "", description: "", government_fee: "0", service_fee: "0" });
   }
 
-  function addLine() {
-    setQuotationForm((current) => ({ ...current, items: [...current.items, emptyLine()] }));
+  function lineHasValues(line: QuotationLineForm) {
+    return Boolean(line.service || line.description.trim() || line.end_date || Number(line.government_fee) || Number(line.service_fee) || Number(line.quantity) !== 1);
+  }
+
+  function saveLine(index: number) {
+    const line = quotationForm.items[index];
+    if (!line.service || !line.end_date) {
+      setError("Select a service and end date before saving this line.");
+      return;
+    }
+    setError("");
+    setQuotationForm((current) => ({ ...current, items: [emptyLine(), ...current.items.map((item, itemIndex) => itemIndex === index ? { ...item, saved: true } : item)] }));
   }
 
   function removeLine(index: number) {
-    setQuotationForm((current) => ({ ...current, items: current.items.length > 1 ? current.items.filter((_, lineIndex) => lineIndex !== index) : current.items }));
+    setQuotationForm((current) => {
+      const items = current.items.filter((_, lineIndex) => lineIndex !== index);
+      return { ...current, items: items.length ? items : [emptyLine()] };
+    });
+  }
+
+  function editLine(index: number) {
+    setQuotationForm((current) => ({ ...current, items: current.items.map((item, itemIndex) => itemIndex === index ? { ...item, saved: false } : item) }));
   }
 
   const totals = useMemo(() => {
@@ -174,8 +193,9 @@ export function AdminQuotations({ credentials, onLogout, onAddCustomer, onAddSer
 
   async function saveQuotation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!quotationForm.customer || quotationForm.items.some((item) => !item.service)) {
-      setError("Select a customer and a service for every quotation line.");
+    const items = quotationForm.items.filter(lineHasValues);
+    if (!quotationForm.customer || !items.length || items.some((item) => !item.service || !item.end_date)) {
+      setError("Select a customer, service and end date for every quotation line.");
       return;
     }
     setBusy(true);
@@ -184,7 +204,7 @@ export function AdminQuotations({ credentials, onLogout, onAddCustomer, onAddSer
     const payload: QuotationInput = {
       quotation_date: quotationForm.quotation_date,
       customer: Number(quotationForm.customer),
-      items: quotationForm.items.map((item) => ({ ...item, service: Number(item.service), quantity: String(Math.max(1, Number(item.quantity) || 1)) })),
+      items: items.map(({ saved: _saved, ...item }) => ({ ...item, service: Number(item.service), quantity: String(Math.max(1, Number(item.quantity) || 1)) })),
       discount_amount: quotationForm.discount_amount || "0",
       notes: quotationForm.notes,
     };
@@ -243,8 +263,8 @@ export function AdminQuotations({ credentials, onLogout, onAddCustomer, onAddSer
     {error && <p className="admin-error admin-page-error" role="alert">{error}</p>}
     {showForm && <section className="admin-panel" aria-labelledby="new-quotation-heading"><div className="admin-panel-heading"><div><p className="admin-kicker">Quotation details</p><h2 id="new-quotation-heading">{editingQuotation ? `Edit quotation #${editingQuotation.quotation_number}` : "Create quotation"}</h2><p className="admin-form-help">Quotation number is generated after save.</p></div><button className="admin-icon-button" type="button" aria-label="Close quotation form" onClick={closeForm}><X size={19} /></button></div>
       <form className="admin-customer-form" onSubmit={saveQuotation}><div className="admin-form-grid"><div className="admin-field-block"><span className="admin-field-label">Quotation number</span><div className="admin-readonly-field">{editingQuotation?.quotation_number || "Generated after save"}</div></div><label htmlFor="quotation-date">Date *<input id="quotation-date" type="date" required value={quotationForm.quotation_date} onChange={(event) => setQuotationForm((current) => ({ ...current, quotation_date: event.target.value }))} /></label><div className="admin-field-block admin-field-wide"><span className="admin-field-label">Select existing customer *</span><div className="admin-invoice-inline-control"><select id="quotation-customer" required value={quotationForm.customer} onChange={(event) => setQuotationForm((current) => ({ ...current, customer: event.target.value ? Number(event.target.value) : "" }))}><option value="">Select customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name} · {customer.email}</option>)}</select><button className="admin-secondary-button" type="button" onClick={onAddCustomer}><Plus size={15} /> New customer</button></div></div></div>
-        <div className="admin-invoice-items-heading"><div><p className="admin-kicker">Quotation lines</p><h3>Services</h3></div><div className="admin-invoice-item-actions"><button className="admin-secondary-button" type="button" onClick={onAddService}><Plus size={15} /> New service</button><button className="admin-secondary-button" type="button" onClick={addLine}><Plus size={15} /> Add line</button></div></div>
-        <div className="admin-invoice-items">{quotationForm.items.map((item, index) => <div className="admin-invoice-item" key={`quotation-line-${index}`}><div className="admin-invoice-item-heading"><strong>Service {index + 1}</strong>{quotationForm.items.length > 1 && <button className="admin-icon-button" type="button" aria-label={`Remove service ${index + 1}`} onClick={() => removeLine(index)}><X size={17} /></button>}</div><div className="admin-form-grid"><label htmlFor={`quotation-service-${index}`}>Service name *<select id={`quotation-service-${index}`} required value={item.service} onChange={(event) => selectService(index, event.target.value)}><option value="">Select service</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label><label htmlFor={`quotation-quantity-${index}`}>Quantity *<input id={`quotation-quantity-${index}`} type="number" min="1" step="1" required value={item.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></label><label htmlFor={`quotation-government-fee-${index}`}>Government fee<input id={`quotation-government-fee-${index}`} type="number" min="0" step="0.01" value={item.government_fee} onChange={(event) => updateLine(index, { government_fee: event.target.value })} /></label><label htmlFor={`quotation-service-fee-${index}`}>Service charge<input id={`quotation-service-fee-${index}`} type="number" min="0" step="0.01" value={item.service_fee} onChange={(event) => updateLine(index, { service_fee: event.target.value })} /></label><label htmlFor={`quotation-end-date-${index}`}>End date *<input id={`quotation-end-date-${index}`} type="date" required value={item.end_date} onChange={(event) => updateLine(index, { end_date: event.target.value })} /></label><label className="admin-field-wide" htmlFor={`quotation-description-${index}`}>Description<textarea id={`quotation-description-${index}`} rows={3} value={item.description} onChange={(event) => updateLine(index, { description: event.target.value })} /></label><div className="admin-invoice-line-total"><span>Line total</span><strong>{formatMoney(lineTotal(item))}</strong></div></div></div>)}</div>
+        <div className="admin-invoice-items-heading"><div><p className="admin-kicker">Quotation lines</p><h3>Services</h3></div><div className="admin-invoice-item-actions"><button className="admin-secondary-button" type="button" onClick={onAddService}><Plus size={15} /> New service</button></div></div>
+        <div className="admin-invoice-items">{quotationForm.items.map((item, index) => item.saved ? <div className="admin-invoice-item admin-invoice-item-saved" key={`quotation-line-${index}`}><div className="admin-invoice-item-heading"><div><strong>{services.find((service) => service.id === item.service)?.name || "Saved service line"}</strong><span className="admin-invoice-saved-label">Saved line · Qty {item.quantity} · End date {formatDate(item.end_date)}</span></div><div className="admin-invoice-item-actions"><button className="admin-text-button" type="button" onClick={() => editLine(index)}>Edit</button><button className="admin-icon-button" type="button" aria-label={`Remove service line ${index + 1}`} onClick={() => removeLine(index)}><X size={17} /></button></div></div><div className="admin-invoice-item-saved-meta"><span>{item.description || "No description"}</span><strong>{formatMoney(lineTotal(item))}</strong></div></div> : <div className="admin-invoice-item" key={`quotation-line-${index}`}><div className="admin-invoice-item-heading"><strong>New service line</strong>{quotationForm.items.length > 1 && <button className="admin-icon-button" type="button" aria-label="Remove current service line" onClick={() => removeLine(index)}><X size={17} /></button>}</div><div className="admin-form-grid"><label htmlFor={`quotation-service-${index}`}>Service name *<select id={`quotation-service-${index}`} required={!quotationForm.items.some((line) => line.saved)} value={item.service} onChange={(event) => selectService(index, event.target.value)}><option value="">Select service</option>{services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label><label htmlFor={`quotation-quantity-${index}`}>Quantity *<input id={`quotation-quantity-${index}`} type="number" min="1" step="1" required={!quotationForm.items.some((line) => line.saved)} value={item.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></label><label htmlFor={`quotation-government-fee-${index}`}>Government fee<input id={`quotation-government-fee-${index}`} type="number" min="0" step="0.01" value={item.government_fee} onChange={(event) => updateLine(index, { government_fee: event.target.value })} /></label><label htmlFor={`quotation-service-fee-${index}`}>Service charge<input id={`quotation-service-fee-${index}`} type="number" min="0" step="0.01" value={item.service_fee} onChange={(event) => updateLine(index, { service_fee: event.target.value })} /></label><label htmlFor={`quotation-end-date-${index}`}>End date *<input id={`quotation-end-date-${index}`} type="date" required={!quotationForm.items.some((line) => line.saved)} value={item.end_date} onChange={(event) => updateLine(index, { end_date: event.target.value })} /></label><label className="admin-field-wide" htmlFor={`quotation-description-${index}`}>Description<textarea id={`quotation-description-${index}`} rows={3} value={item.description} onChange={(event) => updateLine(index, { description: event.target.value })} /></label><div className="admin-invoice-line-actions"><button className="admin-secondary-button" type="button" onClick={() => saveLine(index)}>Save line</button></div><div className="admin-invoice-line-total"><span>Line total</span><strong>{formatMoney(lineTotal(item))}</strong></div></div></div>)}</div>
         <div className="admin-invoice-summary-grid"><div className="admin-invoice-summary-card"><p className="admin-kicker">Quotation summary</p><div className="admin-invoice-totals"><span>Total invoice <strong>{formatMoney(totals.subtotal)}</strong></span><label>Discount amount<input type="number" min="0" step="0.01" value={quotationForm.discount_amount} onChange={(event) => setQuotationForm((current) => ({ ...current, discount_amount: event.target.value }))} /></label><span>Total net <strong>{formatMoney(totals.total)}</strong></span></div></div><div className="admin-invoice-summary-card"><p className="admin-kicker">Additional details</p><label htmlFor="quotation-notes">Notes<textarea id="quotation-notes" rows={6} value={quotationForm.notes} onChange={(event) => setQuotationForm((current) => ({ ...current, notes: event.target.value }))} /></label></div></div>
         <div className="admin-form-actions"><button className="admin-secondary-button" type="button" onClick={closeForm}>Cancel</button><button className="admin-primary-button" type="submit" disabled={busy}><CheckCircle2 size={16} /> {busy ? "Saving…" : editingQuotation ? "Save changes" : "Save quotation"}</button></div>
       </form></section>}
