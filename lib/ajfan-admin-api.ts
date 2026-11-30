@@ -540,3 +540,82 @@ export function updateReminder(credentials: Credentials, reminderId: number, rem
 export function deleteReminder(credentials: Credentials, reminderId: number) {
   return request<void>(`/reminders/${reminderId}/`, credentials, { method: "DELETE" });
 }
+
+export type ReportInvoiceEntry = {
+  id: number;
+  document_type: "sales" | "government";
+  document_label: string;
+  invoice_number: string;
+  invoice_date: string;
+  customer_name: string;
+  customer_email: string;
+  total_amount: string;
+  received_amount: string;
+  balance_amount: string;
+  payment_mode: PaymentMode;
+};
+
+export type ReportSummary = {
+  invoice_count: number;
+  invoice_amount: string;
+  discount_amount: string;
+  received_amount: string;
+  balance_amount: string;
+};
+
+export type DailyReport = {
+  date: string;
+  opening_balance: string;
+  invoice_amount: string;
+  discount_amount: string;
+  received_amount: string;
+  closing_balance: string;
+  invoice_count: number;
+  sales: ReportSummary;
+  government: ReportSummary;
+  entries: ReportInvoiceEntry[];
+};
+
+export type PendingPaymentReport = {
+  as_of: string;
+  search: string;
+  invoice_count: number;
+  balance_amount: string;
+  entries: ReportInvoiceEntry[];
+};
+
+export type ReportOverview = {
+  period_start: string;
+  period_end: string;
+  daily: Array<{
+    date: string;
+    invoice_count: number;
+    invoice_amount: string;
+    received_amount: string;
+    balance_amount: string;
+  }>;
+  today: {
+    invoice_count: number;
+    invoice_amount: string;
+    received_amount: string;
+    opening_balance: string;
+    closing_balance: string;
+  };
+  pending_payment_count: number;
+  pending_payment_amount: string;
+};
+
+export async function getDailyReport(credentials: Credentials, reportDate: string) {
+  const payload = await request<DailyReport>(`/reports/daily/?date=${encodeURIComponent(reportDate)}`, credentials);
+  return payload;
+}
+
+export async function getPendingPaymentReport(credentials: Credentials, asOf: string, search = "") {
+  const query = new URLSearchParams({ as_of: asOf });
+  if (search.trim()) query.set("search", search.trim());
+  return request<PendingPaymentReport>(`/reports/pending-payments/?${query.toString()}`, credentials);
+}
+
+export async function getReportOverview(credentials: Credentials, days = 7) {
+  return request<ReportOverview>(`/reports/overview/?days=${days}`, credentials);
+}

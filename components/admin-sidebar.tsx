@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { BriefcaseBusiness, FileCheck2, FileText, LayoutDashboard, LogOut, Users, X } from "lucide-react";
+import { BarChart3, BriefcaseBusiness, FileCheck2, FileText, LayoutDashboard, LogOut, Users, X } from "lucide-react";
 import { Brand } from "./brand";
 
-export type AdminView = "dashboard" | "customers" | "services" | "sales" | "government-invoices" | "quotations" | "customer-documents" | "reminders";
+export type AdminView = "dashboard" | "customers" | "services" | "sales" | "government-invoices" | "quotations" | "customer-documents" | "reminders" | "reports";
 
 type AdminSidebarProps = {
   activeView: AdminView;
@@ -23,6 +23,7 @@ const navigation: Array<{ id: AdminView; label: string; icon: typeof LayoutDashb
   { id: "quotations", label: "Quotation", icon: FileText },
   { id: "customer-documents", label: "Customer Documents", icon: FileText },
   { id: "reminders", label: "Reminders", icon: FileText },
+  { id: "reports", label: "Reports", icon: BarChart3 },
 ];
 
 export function AdminSidebar({ activeView, isOpen, onClose, onLogout, onNavigate }: AdminSidebarProps) {

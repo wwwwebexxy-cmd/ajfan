@@ -13,6 +13,7 @@ import { AdminGovernmentInvoices } from "./admin-government-invoices";
 import { AdminQuotations } from "./admin-quotations";
 import { AdminCustomerDocuments } from "./admin-customer-documents";
 import { AdminReminders } from "./admin-reminders";
+import { AdminReports } from "./admin-reports";
 import { Brand } from "./brand";
 
 const emptyCustomer: CustomerInput = {
@@ -390,6 +391,8 @@ export function AdminCustomers() {
             <AdminCustomerDocuments credentials={credentials} onLogout={handleLogout} />
           ) : activeView === "reminders" ? (
             <AdminReminders credentials={credentials} onLogout={handleLogout} />
+          ) : activeView === "reports" ? (
+            <AdminReports credentials={credentials} onLogout={handleLogout} />
           ) : (
             <>
               <div className="admin-page-heading">

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BellRing, BriefcaseBusiness, FileCheck2, FileText, FolderOpen, LayoutGrid, RefreshCw, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { ArrowRight, BarChart3, BellRing, BriefcaseBusiness, FileCheck2, FileText, FolderOpen, LayoutGrid, RefreshCw, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
   AdminApiError,
@@ -10,13 +10,16 @@ import {
   listGovernmentInvoices,
   listQuotations,
   listReminders,
+  getReportOverview,
   listSalesInvoices,
   listServices,
   Reminder,
+  ReportOverview,
 } from "@/lib/ajfan-admin-api";
 import type { Customer } from "@/lib/ajfan-admin-api";
 import type { AdminView } from "./admin-sidebar";
 import { AdminCustomerGrowthChart } from "./admin-customer-growth-chart";
+import { AdminReportOverviewChart } from "./admin-report-overview-chart";
 
 type AdminDashboardProps = {
   credentials: Credentials;
@@ -34,6 +37,7 @@ type OverviewState = {
   quotations: number;
   documents: CustomerDocument[];
   reminders: Reminder[];
+  report: ReportOverview | null;
   loading: boolean;
   error: string;
 };
@@ -50,6 +54,10 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-AE", { dateStyle: "medium" }).format(new Date(value));
 }
 
+function formatMoney(value: string | number) {
+  return new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(Number(value) || 0);
+}
+
 function isAuthError(error: unknown): error is AdminApiError {
   return error instanceof AdminApiError && (error.status === 401 || error.status === 403);
 }
@@ -61,6 +69,7 @@ const initialOverview: OverviewState = {
   quotations: 0,
   documents: [],
   reminders: [],
+  report: null,
   loading: true,
   error: "",
 };
@@ -75,13 +84,14 @@ export function AdminDashboard({ credentials, customers, onLogout, onNewCustomer
   async function loadOverview() {
     setOverview((current) => ({ ...current, loading: true, error: "" }));
     try {
-      const [services, salesInvoices, governmentInvoices, quotations, documents, reminders] = await Promise.all([
+      const [services, salesInvoices, governmentInvoices, quotations, documents, reminders, report] = await Promise.all([
         listServices(credentials),
         listSalesInvoices(credentials),
         listGovernmentInvoices(credentials),
         listQuotations(credentials),
         listCustomerDocuments(credentials),
         listReminders(credentials),
+        getReportOverview(credentials),
       ]);
       setOverview({
         services: services.length,
@@ -90,6 +100,7 @@ export function AdminDashboard({ credentials, customers, onLogout, onNewCustomer
         quotations: quotations.length,
         documents,
         reminders,
+        report,
         loading: false,
         error: "",
       });
@@ -111,6 +122,7 @@ export function AdminDashboard({ credentials, customers, onLogout, onNewCustomer
     { label: "Quotations", count: overview.quotations, icon: FileText, tone: "admin-overview-module-purple", view: "quotations" },
     { label: "Customer documents", count: overview.documents.length, icon: FolderOpen, tone: "admin-overview-module-teal", view: "customer-documents" },
     { label: "Reminders", count: overview.reminders.length, icon: BellRing, tone: "admin-overview-module-gold", view: "reminders" },
+    { label: "Pending payments", count: overview.report?.pending_payment_count || 0, icon: BarChart3, tone: "admin-overview-module-blue", view: "reports" },
   ];
 
   const attentionItems = useMemo(() => [
@@ -130,7 +142,8 @@ export function AdminDashboard({ credentials, customers, onLogout, onNewCustomer
       <div className="admin-stat-grid">
         <article className="admin-stat-card"><span className="admin-stat-icon"><Users size={18} /></span><div><p>Total customers</p><strong>{customers.length}</strong></div><button type="button" aria-label="Open customer list" onClick={onOpenCustomers}><ArrowRight size={17} /></button></article>
         <article className="admin-stat-card"><span className="admin-stat-icon admin-stat-icon-teal"><ShieldCheck size={18} /></span><div><p>Workspace access</p><strong>Admin only</strong></div></article>
-        <article className="admin-stat-card"><span className="admin-stat-icon admin-stat-icon-soft"><LayoutGrid size={18} /></span><div><p>Active modules</p><strong>7</strong></div></article>
+        <article className="admin-stat-card"><span className="admin-stat-icon admin-stat-icon-soft"><LayoutGrid size={18} /></span><div><p>Active modules</p><strong>8</strong></div></article>
+        <article className="admin-stat-card"><span className="admin-stat-icon admin-stat-icon-gold"><BarChart3 size={18} /></span><div><p>Pending balance</p><strong>{overview.loading ? "—" : formatMoney(overview.report?.pending_payment_amount || "0")}</strong></div><button type="button" aria-label="Open reports" onClick={() => onOpenView("reports")}><ArrowRight size={17} /></button></article>
       </div>
 
       <section className="admin-panel admin-overview-modules" aria-labelledby="overview-modules-heading">
@@ -147,6 +160,8 @@ export function AdminDashboard({ credentials, customers, onLogout, onNewCustomer
         <section className="admin-panel admin-recent-panel" aria-labelledby="overview-attention-heading"><div className="admin-panel-heading"><div><p className="admin-kicker">Next actions</p><h2 id="overview-attention-heading">Needs attention</h2></div><BellRing size={18} className="admin-heading-icon" aria-hidden="true" /></div>{overview.loading ? <p className="admin-recent-empty">Loading reminders and document expiries…</p> : attentionItems.length === 0 ? <p className="admin-recent-empty">No reminders or expiring documents yet.</p> : <div className="admin-attention-list">{attentionItems.map((item) => <button className="admin-attention-item" type="button" key={item.id} onClick={() => onOpenView(item.view)}><span className="admin-attention-date">{formatDate(item.date)}</span><span><strong>{item.title}</strong><small>{item.label} · {item.customer}</small></span><ArrowRight size={15} aria-hidden="true" /></button>)}</div>}</section>
         <section className="admin-panel admin-recent-panel" aria-labelledby="overview-guide-heading"><div className="admin-panel-heading"><div><p className="admin-kicker">How to use</p><h2 id="overview-guide-heading">Start here</h2></div></div><div className="admin-overview-guide"><p><strong>1.</strong> Add customers and services.</p><p><strong>2.</strong> Create invoices or quotations.</p><p><strong>3.</strong> Track document expiry and reminders.</p></div></section>
       </div>
+
+      {overview.report && <AdminReportOverviewChart report={overview.report} onOpenReports={() => onOpenView("reports")} />}
 
       <AdminCustomerGrowthChart customers={customers} />
     </>
