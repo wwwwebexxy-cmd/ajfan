@@ -14,8 +14,14 @@ const emptyService: ServiceInput = {
   image: null,
 };
 
-function formatMoney(value: string) {
+function formatMoney(value: string | number) {
   return new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(Number(value));
+}
+
+function totalFee(service: Service) {
+  const apiTotal = Number(service.total_fee);
+  if (Number.isFinite(apiTotal)) return service.total_fee;
+  return String((Number(service.service_charge) || 0) + (Number(service.government_fee) || 0));
 }
 
 function isAuthError(error: unknown): error is AdminApiError {
@@ -170,7 +176,7 @@ export function AdminServices({ credentials, onLogout }: { credentials: Credenti
         ) : filteredServices.length === 0 ? (
           <div className="admin-empty-state"><Search size={28} /><h3>No matching services</h3><p>Try another service name.</p><button className="admin-secondary-button" type="button" onClick={() => setSearchTerm("")}>Clear search</button></div>
         ) : (
-          <div className="admin-table-wrap"><table className="admin-table admin-service-table"><thead><tr><th scope="col">Image</th><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Government fee</th><th scope="col">Description</th><th scope="col">Actions</th></tr></thead><tbody>{filteredServices.map((service) => <tr key={service.id}><td>{service.image ? <img className="admin-service-thumb" src={service.image} alt="" /> : <span className="admin-service-thumb admin-service-thumb-empty"><ImagePlus size={17} /></span>}</td><th scope="row">{service.name}</th><td><strong className="admin-service-price">{formatMoney(service.service_charge)}</strong><span className="admin-service-label">{service.includes_government_fee ? "Including government fee" : "Government fee excluded"}</span></td><td>{formatMoney(service.government_fee)}</td><td><span className="admin-service-description">{service.description || "—"}</span></td><td><ServiceActionIcons serviceName={service.name} onView={() => setSelectedService(service)} onEdit={() => openEditService(service)} onDelete={() => { setDeleteTarget(service); setSelectedService(null); setError(""); }} /></td></tr>)}</tbody></table></div>
+          <div className="admin-table-wrap"><table className="admin-table admin-service-table"><thead><tr><th scope="col">Image</th><th scope="col">Service</th><th scope="col">Total fee</th><th scope="col">Description</th><th scope="col">Actions</th></tr></thead><tbody>{filteredServices.map((service) => <tr key={service.id}><td>{service.image ? <img className="admin-service-thumb" src={service.image} alt="" /> : <span className="admin-service-thumb admin-service-thumb-empty"><ImagePlus size={17} /></span>}</td><th scope="row">{service.name}</th><td><strong className="admin-service-price">{formatMoney(totalFee(service))}</strong><span className="admin-service-label">Service charge + government fee</span></td><td><span className="admin-service-description">{service.description || "—"}</span></td><td><ServiceActionIcons serviceName={service.name} onView={() => setSelectedService(service)} onEdit={() => openEditService(service)} onDelete={() => { setDeleteTarget(service); setSelectedService(null); setError(""); }} /></td></tr>)}</tbody></table></div>
         )}
       </section>
 

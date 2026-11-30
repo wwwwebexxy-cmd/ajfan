@@ -3,8 +3,14 @@
 import { Eye, Pencil, Trash2, X } from "lucide-react";
 import type { Service } from "@/lib/ajfan-admin-api";
 
-function formatMoney(value: string) {
+function formatMoney(value: string | number) {
   return new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(Number(value));
+}
+
+function totalFee(service: Service) {
+  const apiTotal = Number(service.total_fee);
+  if (Number.isFinite(apiTotal)) return service.total_fee;
+  return String((Number(service.service_charge) || 0) + (Number(service.government_fee) || 0));
 }
 
 export function ServiceDetailsDialog({ service, onClose }: { service: Service; onClose: () => void }) {
@@ -20,6 +26,7 @@ export function ServiceDetailsDialog({ service, onClose }: { service: Service; o
         </div>
         {service.image && <img className="admin-service-detail-image" src={service.image} alt={`${service.name} service`} />}
         <div className="admin-detail-grid">
+          <div className="admin-detail-field"><span>Total fee</span><strong>{formatMoney(totalFee(service))}</strong></div>
           <div className="admin-detail-field"><span>Service charge</span><strong>{formatMoney(service.service_charge)}</strong></div>
           <div className="admin-detail-field"><span>Government fee</span><strong>{formatMoney(service.government_fee)}</strong></div>
           <div className="admin-detail-field"><span>Price label</span><strong>{service.includes_government_fee ? "Including government fee" : "Government fee excluded"}</strong></div>

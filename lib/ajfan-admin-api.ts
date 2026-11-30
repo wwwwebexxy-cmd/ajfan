@@ -37,6 +37,7 @@ export type ServiceInput = {
 export type Service = Omit<ServiceInput, "image"> & {
   id: number;
   image: string | null;
+  total_fee: string;
   created_at: string;
   updated_at: string;
 };
