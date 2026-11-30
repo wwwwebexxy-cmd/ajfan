@@ -29,14 +29,13 @@ type InvoiceLineForm = {
   sub_fee: string;
   service_fee: string;
   quantity: string;
-  start_date: string;
   expiry_date: string;
 };
 
 type InvoiceForm = Omit<SalesInvoiceInput, "items"> & { items: InvoiceLineForm[]; invoice_number?: string };
 
 function emptyLine(): InvoiceLineForm {
-  return { service: "", description: "", sub_fee: "0", service_fee: "0", quantity: "1", start_date: "", expiry_date: "" };
+  return { service: "", description: "", sub_fee: "0", service_fee: "0", quantity: "1", expiry_date: "" };
 }
 
 function emptyInvoice(): InvoiceForm {
@@ -73,7 +72,6 @@ function invoiceToForm(invoice: SalesInvoice): InvoiceForm {
       sub_fee: item.sub_fee ?? "0",
       service_fee: item.service_fee ?? "0",
       quantity: String(item.quantity ?? 1),
-      start_date: item.start_date ?? "",
       expiry_date: item.expiry_date ?? "",
     })),
     discount_amount: invoice.discount_amount ?? "0",
@@ -294,7 +292,6 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
                     <label htmlFor={`invoice-quantity-${index}`}>Quantity *<input id={`invoice-quantity-${index}`} type="number" min="1" step="1" required value={item.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></label>
                     <label htmlFor={`invoice-sub-fee-${index}`}>Sub fee / government fee<input id={`invoice-sub-fee-${index}`} type="number" min="0" step="0.01" value={item.sub_fee} onChange={(event) => updateLine(index, { sub_fee: event.target.value })} /></label>
                     <label htmlFor={`invoice-service-fee-${index}`}>Service fee<input id={`invoice-service-fee-${index}`} type="number" min="0" step="0.01" value={item.service_fee} onChange={(event) => updateLine(index, { service_fee: event.target.value })} /></label>
-                    <label htmlFor={`invoice-start-date-${index}`}>Start date *<input id={`invoice-start-date-${index}`} type="date" required value={item.start_date} onChange={(event) => updateLine(index, { start_date: event.target.value })} /></label>
                     <label htmlFor={`invoice-expiry-date-${index}`}>Expiry date *<input id={`invoice-expiry-date-${index}`} type="date" required value={item.expiry_date} onChange={(event) => updateLine(index, { expiry_date: event.target.value })} /></label>
                     <label className="admin-field-wide" htmlFor={`invoice-description-${index}`}>Description<textarea id={`invoice-description-${index}`} rows={3} value={item.description} onChange={(event) => updateLine(index, { description: event.target.value })} /></label>
                     <div className="admin-invoice-line-total"><span>Line total</span><strong>{formatMoney(lineTotal(item))}</strong></div>

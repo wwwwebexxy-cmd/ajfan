@@ -54,7 +54,6 @@ export type SalesInvoiceItemInput = {
   sub_fee: string;
   service_fee: string;
   quantity: string;
-  start_date: string;
   expiry_date: string;
 };
 
@@ -77,6 +76,7 @@ export type SalesInvoiceItem = Omit<SalesInvoiceItemInput, "service" | "quantity
   service: number;
   service_name: string;
   quantity: number;
+  start_date: string;
   line_total: string;
 };
 
@@ -295,7 +295,6 @@ export type GovernmentInvoiceItemInput = {
   government_fee: string;
   service_fee: string;
   quantity: string;
-  start_date: string;
   end_date: string;
 };
 
@@ -316,6 +315,7 @@ export type GovernmentInvoiceItem = Omit<GovernmentInvoiceItemInput, "service" |
   service: number;
   service_name: string;
   quantity: number;
+  start_date: string;
   line_total: string;
 };
 
@@ -379,7 +379,6 @@ export type QuotationItemInput = {
   government_fee: string;
   service_fee: string;
   quantity: string;
-  start_date: string;
   end_date: string;
 };
 
@@ -396,6 +395,7 @@ export type QuotationItem = Omit<QuotationItemInput, "service" | "quantity"> & {
   service: number;
   service_name: string;
   quantity: number;
+  start_date: string;
   line_total: string;
 };
 
