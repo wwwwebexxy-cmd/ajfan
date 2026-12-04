@@ -8,6 +8,7 @@ import { AdminDeleteService, ServiceActionIcons, ServiceDetailsDialog } from "./
 const emptyService: ServiceInput = {
   name: "",
   service_charge: "",
+  service_profit: "0",
   includes_government_fee: false,
   government_fee: "0",
   description: "",
@@ -72,6 +73,7 @@ export function AdminServices({ credentials, onLogout }: { credentials: Credenti
     setServiceForm({
       name: service.name,
       service_charge: service.service_charge,
+      service_profit: service.service_profit,
       includes_government_fee: service.includes_government_fee,
       government_fee: service.government_fee,
       description: service.description,
@@ -156,6 +158,7 @@ export function AdminServices({ credentials, onLogout }: { credentials: Credenti
             <div className="admin-form-grid">
               <label htmlFor="service-name">Service name *<input id="service-name" type="text" required value={serviceForm.name} onChange={(event) => setServiceForm((current) => ({ ...current, name: event.target.value }))} /></label>
               <label htmlFor="service-charge">Service charge *<input id="service-charge" type="number" min="0" step="0.01" required value={serviceForm.service_charge} onChange={(event) => setServiceForm((current) => ({ ...current, service_charge: event.target.value }))} /></label>
+              <label htmlFor="service-profit">Service profit *<input id="service-profit" type="number" min="0" step="0.01" required value={serviceForm.service_profit} onChange={(event) => setServiceForm((current) => ({ ...current, service_profit: event.target.value }))} /></label>
               <label htmlFor="government-fee">Government fee *<input id="government-fee" type="number" min="0" step="0.01" required value={serviceForm.government_fee} onChange={(event) => setServiceForm((current) => ({ ...current, government_fee: event.target.value }))} /></label>
               <label className="admin-checkbox-field" htmlFor="includes-government-fee"><input id="includes-government-fee" type="checkbox" checked={serviceForm.includes_government_fee} onChange={(event) => setServiceForm((current) => ({ ...current, includes_government_fee: event.target.checked }))} /><span>Including government fee</span></label>
               <label className="admin-field-wide" htmlFor="service-description">Description<textarea id="service-description" rows={5} value={serviceForm.description} onChange={(event) => setServiceForm((current) => ({ ...current, description: event.target.value }))} /></label>
@@ -176,7 +179,7 @@ export function AdminServices({ credentials, onLogout }: { credentials: Credenti
         ) : filteredServices.length === 0 ? (
           <div className="admin-empty-state"><Search size={28} /><h3>No matching services</h3><p>Try another service name.</p><button className="admin-secondary-button" type="button" onClick={() => setSearchTerm("")}>Clear search</button></div>
         ) : (
-          <div className="admin-table-wrap"><table className="admin-table admin-service-table"><thead><tr><th scope="col">Image</th><th scope="col">Service</th><th scope="col">Total fee</th><th scope="col">Description</th><th scope="col">Actions</th></tr></thead><tbody>{filteredServices.map((service) => <tr key={service.id}><td>{service.image ? <img className="admin-service-thumb" src={service.image} alt="" /> : <span className="admin-service-thumb admin-service-thumb-empty"><ImagePlus size={17} /></span>}</td><th scope="row">{service.name}</th><td><strong className="admin-service-price">{formatMoney(totalFee(service))}</strong><span className="admin-service-label">Service charge + government fee</span></td><td><span className="admin-service-description">{service.description || "—"}</span></td><td><ServiceActionIcons serviceName={service.name} onView={() => setSelectedService(service)} onEdit={() => openEditService(service)} onDelete={() => { setDeleteTarget(service); setSelectedService(null); setError(""); }} /></td></tr>)}</tbody></table></div>
+          <div className="admin-table-wrap"><table className="admin-table admin-service-table"><thead><tr><th scope="col">Image</th><th scope="col">Service</th><th scope="col">Total fee</th><th scope="col">Service profit</th><th scope="col">Description</th><th scope="col">Actions</th></tr></thead><tbody>{filteredServices.map((service) => <tr key={service.id}><td>{service.image ? <img className="admin-service-thumb" src={service.image} alt="" /> : <span className="admin-service-thumb admin-service-thumb-empty"><ImagePlus size={17} /></span>}</td><th scope="row">{service.name}</th><td><strong className="admin-service-price">{formatMoney(totalFee(service))}</strong><span className="admin-service-label">Service charge + government fee</span></td><td><strong className="admin-service-price">{formatMoney(service.service_profit)}</strong></td><td><span className="admin-service-description">{service.description || "—"}</span></td><td><ServiceActionIcons serviceName={service.name} onView={() => setSelectedService(service)} onEdit={() => openEditService(service)} onDelete={() => { setDeleteTarget(service); setSelectedService(null); setError(""); }} /></td></tr>)}</tbody></table></div>
         )}
       </section>
 

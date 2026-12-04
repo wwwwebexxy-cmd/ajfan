@@ -28,6 +28,7 @@ export type Customer = CustomerInput & {
 export type ServiceInput = {
   name: string;
   service_charge: string;
+  service_profit: string;
   includes_government_fee: boolean;
   government_fee: string;
   description: string;
@@ -53,6 +54,7 @@ export type SalesInvoiceItemInput = {
   description: string;
   sub_fee: string;
   service_fee: string;
+  service_profit?: string;
   quantity: string;
   expiry_date: string | null;
 };
@@ -223,6 +225,7 @@ function serviceFormData(service: ServiceInput) {
   const formData = new FormData();
   formData.append("name", service.name);
   formData.append("service_charge", service.service_charge);
+  formData.append("service_profit", service.service_profit);
   formData.append("includes_government_fee", String(service.includes_government_fee));
   formData.append("government_fee", service.government_fee);
   formData.append("description", service.description);
@@ -294,6 +297,7 @@ export type GovernmentInvoiceItemInput = {
   description: string;
   government_fee: string;
   service_fee: string;
+  service_profit?: string;
   quantity: string;
   end_date: string | null;
 };
@@ -378,6 +382,7 @@ export type QuotationItemInput = {
   description: string;
   government_fee: string;
   service_fee: string;
+  service_profit?: string;
   quantity: string;
   end_date: string | null;
 };
@@ -552,6 +557,7 @@ export type ReportInvoiceEntry = {
   total_amount: string;
   received_amount: string;
   balance_amount: string;
+  profit_amount: string;
   payment_mode: PaymentMode;
 };
 
@@ -561,6 +567,7 @@ export type ReportSummary = {
   discount_amount: string;
   received_amount: string;
   balance_amount: string;
+  profit_amount: string;
 };
 
 export type DailyReport = {
@@ -569,6 +576,7 @@ export type DailyReport = {
   invoice_amount: string;
   discount_amount: string;
   received_amount: string;
+  profit_amount: string;
   closing_balance: string;
   invoice_count: number;
   sales: ReportSummary;
@@ -592,17 +600,40 @@ export type ReportOverview = {
     invoice_count: number;
     invoice_amount: string;
     received_amount: string;
+    profit_amount: string;
     balance_amount: string;
   }>;
   today: {
     invoice_count: number;
     invoice_amount: string;
     received_amount: string;
+    profit_amount: string;
     opening_balance: string;
     closing_balance: string;
   };
   pending_payment_count: number;
   pending_payment_amount: string;
+  monthly_profit_amount: string;
+};
+
+export type MonthlyProfitReport = {
+  month: string;
+  period_start: string;
+  period_end: string;
+  invoice_count: number;
+  invoice_amount: string;
+  discount_amount: string;
+  received_amount: string;
+  balance_amount: string;
+  profit_amount: string;
+  daily: Array<{
+    date: string;
+    invoice_count: number;
+    invoice_amount: string;
+    discount_amount: string;
+    received_amount: string;
+    profit_amount: string;
+  }>;
 };
 
 export async function getDailyReport(credentials: Credentials, reportDate: string) {
@@ -618,4 +649,8 @@ export async function getPendingPaymentReport(credentials: Credentials, asOf: st
 
 export async function getReportOverview(credentials: Credentials, days = 7) {
   return request<ReportOverview>(`/reports/overview/?days=${days}`, credentials);
+}
+
+export async function getMonthlyProfitReport(credentials: Credentials, month: string) {
+  return request<MonthlyProfitReport>(`/reports/monthly/?month=${encodeURIComponent(month)}`, credentials);
 }

@@ -150,9 +150,11 @@ body {
 .admin-report-chart-legend i { width: 9px; height: 9px; display: inline-block; border-radius: 2px; }
 .admin-report-legend-invoiced { background: var(--gold-2); }
 .admin-report-legend-received { background: #276b91; }
+.admin-report-legend-profit { background: #128f78; }
 .admin-report-chart { display: block; width: 100%; min-width: 520px; height: auto; }
 .admin-report-bar-invoiced { fill: var(--gold-2); }
 .admin-report-bar-received { fill: #276b91; }
+.admin-report-bar-profit { fill: #128f78; }
 .admin-report-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: #f4fbf9; }
 .admin-report-tab { min-height: 40px; padding: 9px 15px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .admin-report-tab:hover, .admin-report-tab:focus-visible { color: var(--navy); outline: none; }

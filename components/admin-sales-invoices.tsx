@@ -28,6 +28,7 @@ type InvoiceLineForm = {
   description: string;
   sub_fee: string;
   service_fee: string;
+  service_profit: string;
   quantity: string;
   expiry_date: string;
   saved: boolean;
@@ -36,7 +37,7 @@ type InvoiceLineForm = {
 type InvoiceForm = Omit<SalesInvoiceInput, "items"> & { items: InvoiceLineForm[]; invoice_number?: string };
 
 function emptyLine(): InvoiceLineForm {
-  return { service: "", description: "", sub_fee: "0", service_fee: "0", quantity: "1", expiry_date: "", saved: false };
+  return { service: "", description: "", sub_fee: "0", service_fee: "0", service_profit: "0", quantity: "1", expiry_date: "", saved: false };
 }
 
 function emptyInvoice(): InvoiceForm {
@@ -72,6 +73,7 @@ function invoiceToForm(invoice: SalesInvoice): InvoiceForm {
       description: item.description ?? "",
       sub_fee: item.sub_fee ?? "0",
       service_fee: item.service_fee ?? "0",
+      service_profit: item.service_profit ?? "0",
       quantity: String(item.quantity ?? 1),
       expiry_date: item.expiry_date ?? "",
       saved: true,
@@ -167,7 +169,8 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
       description: service.description || "",
       sub_fee: service.government_fee || "0",
       service_fee: service.service_charge || "0",
-    } : { service: "", description: "", sub_fee: "0", service_fee: "0" });
+      service_profit: service.service_profit || "0",
+    } : { service: "", description: "", sub_fee: "0", service_fee: "0", service_profit: "0" });
   }
 
   function lineHasValues(line: InvoiceLineForm) {
@@ -307,7 +310,7 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
               {invoiceForm.items.map((item, index) => (
                 item.saved ? (
                   <div className="admin-invoice-item admin-invoice-item-saved" key={`invoice-line-${index}`}>
-                    <div className="admin-invoice-item-heading"><div><strong>{services.find((service) => service.id === item.service)?.name || "Saved service line"}</strong><span className="admin-invoice-saved-label">Saved line · Qty {item.quantity} · Expiry {formatDate(item.expiry_date)}</span></div><div className="admin-invoice-item-actions"><button className="admin-text-button" type="button" onClick={() => editLine(index)}>Edit</button><button className="admin-icon-button" type="button" aria-label={`Remove service line ${index + 1}`} onClick={() => removeLine(index)}><X size={17} /></button></div></div>
+                    <div className="admin-invoice-item-heading"><div><strong>{services.find((service) => service.id === item.service)?.name || "Saved service line"}</strong><span className="admin-invoice-saved-label">Saved line · Qty {item.quantity} · Profit {formatMoney(item.service_profit)}</span></div><div className="admin-invoice-item-actions"><button className="admin-text-button" type="button" onClick={() => editLine(index)}>Edit</button><button className="admin-icon-button" type="button" aria-label={`Remove service line ${index + 1}`} onClick={() => removeLine(index)}><X size={17} /></button></div></div>
                     <div className="admin-invoice-item-saved-meta"><span>{item.description || "No description"}</span><strong>{formatMoney(lineTotal(item))}</strong></div>
                   </div>
                 ) : (
@@ -318,6 +321,7 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
                       <label htmlFor={`invoice-quantity-${index}`}>Quantity *<input id={`invoice-quantity-${index}`} type="number" min="1" step="1" required={!invoiceForm.items.some((line) => line.saved)} value={item.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></label>
                       <label htmlFor={`invoice-sub-fee-${index}`}>Sub fee / government fee<input id={`invoice-sub-fee-${index}`} type="number" min="0" step="0.01" value={item.sub_fee} onChange={(event) => updateLine(index, { sub_fee: event.target.value })} /></label>
                       <label htmlFor={`invoice-service-fee-${index}`}>Service fee<input id={`invoice-service-fee-${index}`} type="number" min="0" step="0.01" value={item.service_fee} onChange={(event) => updateLine(index, { service_fee: event.target.value })} /></label>
+                      <div className="admin-field-block"><span className="admin-field-label">Service profit</span><div className="admin-readonly-field">{formatMoney(item.service_profit)}</div></div>
                       <label htmlFor={`invoice-expiry-date-${index}`}>Expiry date<input id={`invoice-expiry-date-${index}`} type="date" value={item.expiry_date} onChange={(event) => updateLine(index, { expiry_date: event.target.value })} /></label>
                       <label className="admin-field-wide" htmlFor={`invoice-description-${index}`}>Description<textarea id={`invoice-description-${index}`} rows={3} value={item.description} onChange={(event) => updateLine(index, { description: event.target.value })} /></label>
                       <div className="admin-invoice-line-actions"><button className="admin-secondary-button" type="button" onClick={() => saveLine(index)}>Save line</button></div>

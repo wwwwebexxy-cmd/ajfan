@@ -28,6 +28,7 @@ export function ServiceDetailsDialog({ service, onClose }: { service: Service; o
         <div className="admin-detail-grid">
           <div className="admin-detail-field"><span>Total fee</span><strong>{formatMoney(totalFee(service))}</strong></div>
           <div className="admin-detail-field"><span>Service charge</span><strong>{formatMoney(service.service_charge)}</strong></div>
+          <div className="admin-detail-field"><span>Service profit</span><strong>{formatMoney(service.service_profit)}</strong></div>
           <div className="admin-detail-field"><span>Government fee</span><strong>{formatMoney(service.government_fee)}</strong></div>
           <div className="admin-detail-field"><span>Price label</span><strong>{service.includes_government_fee ? "Including government fee" : "Government fee excluded"}</strong></div>
           <div className="admin-detail-field admin-field-wide"><span>Description</span><strong>{service.description || "—"}</strong></div>
