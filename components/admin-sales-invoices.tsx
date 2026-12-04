@@ -53,7 +53,7 @@ function formatMoney(value: string | number) {
   return new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(Number(value) || 0);
 }
 
-function formatDate(value: string) {
+function formatDate(value: string | null) {
   if (!value) return "—";
   return new Intl.DateTimeFormat("en-AE", { dateStyle: "medium" }).format(new Date(`${value.slice(0, 10)}T00:00:00`));
 }
@@ -176,8 +176,8 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
 
   function saveLine(index: number) {
     const line = invoiceForm.items[index];
-    if (!line.service || !line.expiry_date) {
-      setError("Select a service and expiry date before saving this line.");
+    if (!line.service) {
+      setError("Select a service before saving this line.");
       return;
     }
     setError("");
@@ -206,8 +206,8 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
   async function saveInvoice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const items = invoiceForm.items.filter(lineHasValues);
-    if (!invoiceForm.customer || !items.length || items.some((item) => !item.service || !item.expiry_date)) {
-      setError("Select a customer, service and expiry date for every invoice line.");
+    if (!invoiceForm.customer || !items.length || items.some((item) => !item.service)) {
+      setError("Select a customer and service for every invoice line.");
       return;
     }
     setBusy(true);
@@ -216,7 +216,7 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
     const payload: SalesInvoiceInput = {
       invoice_date: invoiceForm.invoice_date,
       customer: Number(invoiceForm.customer),
-      items: items.map(({ saved: _saved, ...item }) => ({ ...item, service: Number(item.service), quantity: String(Math.max(1, Number(item.quantity) || 1)) })),
+      items: items.map(({ saved: _saved, ...item }) => ({ ...item, service: Number(item.service), quantity: String(Math.max(1, Number(item.quantity) || 1)), expiry_date: item.expiry_date || null })),
       discount_amount: invoiceForm.discount_amount || "0",
       received_amount: invoiceForm.received_amount || "0",
       payment_mode: invoiceForm.payment_mode,
@@ -318,7 +318,7 @@ export function AdminSalesInvoices({ credentials, onLogout, onAddCustomer, onAdd
                       <label htmlFor={`invoice-quantity-${index}`}>Quantity *<input id={`invoice-quantity-${index}`} type="number" min="1" step="1" required={!invoiceForm.items.some((line) => line.saved)} value={item.quantity} onChange={(event) => updateLine(index, { quantity: event.target.value })} /></label>
                       <label htmlFor={`invoice-sub-fee-${index}`}>Sub fee / government fee<input id={`invoice-sub-fee-${index}`} type="number" min="0" step="0.01" value={item.sub_fee} onChange={(event) => updateLine(index, { sub_fee: event.target.value })} /></label>
                       <label htmlFor={`invoice-service-fee-${index}`}>Service fee<input id={`invoice-service-fee-${index}`} type="number" min="0" step="0.01" value={item.service_fee} onChange={(event) => updateLine(index, { service_fee: event.target.value })} /></label>
-                      <label htmlFor={`invoice-expiry-date-${index}`}>Expiry date *<input id={`invoice-expiry-date-${index}`} type="date" required={!invoiceForm.items.some((line) => line.saved)} value={item.expiry_date} onChange={(event) => updateLine(index, { expiry_date: event.target.value })} /></label>
+                      <label htmlFor={`invoice-expiry-date-${index}`}>Expiry date<input id={`invoice-expiry-date-${index}`} type="date" value={item.expiry_date} onChange={(event) => updateLine(index, { expiry_date: event.target.value })} /></label>
                       <label className="admin-field-wide" htmlFor={`invoice-description-${index}`}>Description<textarea id={`invoice-description-${index}`} rows={3} value={item.description} onChange={(event) => updateLine(index, { description: event.target.value })} /></label>
                       <div className="admin-invoice-line-actions"><button className="admin-secondary-button" type="button" onClick={() => saveLine(index)}>Save line</button></div>
                       <div className="admin-invoice-line-total"><span>Line total</span><strong>{formatMoney(lineTotal(item))}</strong></div>

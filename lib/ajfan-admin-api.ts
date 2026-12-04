@@ -54,7 +54,7 @@ export type SalesInvoiceItemInput = {
   sub_fee: string;
   service_fee: string;
   quantity: string;
-  expiry_date: string;
+  expiry_date: string | null;
 };
 
 export type PaymentMode = "cash" | "bank" | "card";
@@ -295,7 +295,7 @@ export type GovernmentInvoiceItemInput = {
   government_fee: string;
   service_fee: string;
   quantity: string;
-  end_date: string;
+  end_date: string | null;
 };
 
 export type GovernmentInvoiceInput = {
@@ -379,7 +379,7 @@ export type QuotationItemInput = {
   government_fee: string;
   service_fee: string;
   quantity: string;
-  end_date: string;
+  end_date: string | null;
 };
 
 export type QuotationInput = {
@@ -444,7 +444,7 @@ export function deleteQuotation(credentials: Credentials, quotationId: number) {
 
 export type CustomerDocumentInput = {
   document_title: string;
-  expiry_date: string;
+  expiry_date: string | null;
   customer: number | "";
   notes: string;
 };

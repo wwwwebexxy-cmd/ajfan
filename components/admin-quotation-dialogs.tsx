@@ -7,7 +7,7 @@ function formatMoney(value: string | number) {
   return new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED" }).format(Number(value) || 0);
 }
 
-function formatDate(value: string) {
+function formatDate(value: string | null) {
   if (!value) return "—";
   return new Intl.DateTimeFormat("en-AE", { dateStyle: "medium" }).format(new Date(`${value.slice(0, 10)}T00:00:00`));
 }

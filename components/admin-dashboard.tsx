@@ -50,7 +50,8 @@ type ModuleCard = {
   view: AdminView;
 };
 
-function formatDate(value: string) {
+function formatDate(value: string | null) {
+  if (!value) return "—";
   return new Intl.DateTimeFormat("en-AE", { dateStyle: "medium" }).format(new Date(value));
 }
 
@@ -128,7 +129,7 @@ export function AdminDashboard({ credentials, customers, onLogout, onNewCustomer
   const attentionItems = useMemo(() => [
     ...overview.reminders.map((reminder) => ({ id: `reminder-${reminder.id}`, title: reminder.reminder_title, customer: reminder.customer_name, date: reminder.due_date, label: "Reminder due", view: "reminders" as AdminView })),
     ...overview.documents.map((document) => ({ id: `document-${document.id}`, title: document.document_title, customer: document.customer_name, date: document.expiry_date, label: "Document expiry", view: "customer-documents" as AdminView })),
-  ].sort((first, second) => new Date(first.date).getTime() - new Date(second.date).getTime()).slice(0, 4), [overview.documents, overview.reminders]);
+  ].sort((first, second) => new Date(first.date || "9999-12-31").getTime() - new Date(second.date || "9999-12-31").getTime()).slice(0, 4), [overview.documents, overview.reminders]);
 
   return (
     <>
